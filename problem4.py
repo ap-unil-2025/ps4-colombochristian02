@@ -4,6 +4,7 @@ Learn to use Python modules (imports) and save data to files using JSON.
 """
 
 import json
+import os
 # Note: json is a built-in Python module for working with JSON data
 
 
@@ -23,6 +24,12 @@ def save_to_json(data, filename):
         >>> save_to_json(data, 'test.json')
         True
     """
+    try:
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        return True
+    except Exception:
+        return False
     # TODO: Implement this function
     # Steps:
     # 1. Open file in write mode
@@ -33,7 +40,7 @@ def save_to_json(data, filename):
     # Hint:
     # with open(filename, 'w') as f:
     #     json.dump(data, f, indent=2)
-    pass
+    
 
 
 def load_from_json(filename):
@@ -51,6 +58,11 @@ def load_from_json(filename):
         >>> data
         {'name': 'Alice', 'age': 25}
     """
+    try:
+        with open(filename, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
     # TODO: Implement this function
     # Steps:
     # 1. Try to open and read the file
@@ -61,7 +73,7 @@ def load_from_json(filename):
     # Hint:
     # with open(filename, 'r') as f:
     #     return json.load(f)
-    pass
+    
 
 
 def save_contacts_to_file(contacts, filename="contacts.json"):
@@ -75,9 +87,10 @@ def save_contacts_to_file(contacts, filename="contacts.json"):
     Returns:
         bool: True if successful, False otherwise
     """
+    return save_to_json(contacts, filename)
     # TODO: Implement this function
     # Use save_to_json() to save the contacts list
-    pass
+    
 
 
 def load_contacts_from_file(filename="contacts.json"):
@@ -90,10 +103,14 @@ def load_contacts_from_file(filename="contacts.json"):
     Returns:
         list: List of contacts, or empty list if file doesn't exist
     """
+    data = load_from_json(filename)
+    if data is None:
+        return []
+    return data
     # TODO: Implement this function
     # Use load_from_json() to load contacts
     # If None is returned (file not found), return empty list []
-    pass
+    
 
 
 def append_contact_to_file(contact, filename="contacts.json"):
@@ -107,12 +124,15 @@ def append_contact_to_file(contact, filename="contacts.json"):
     Returns:
         bool: True if successful
     """
+    contacts = load_contacts_from_file(filename)
+    contacts.append(contact)
+    return save_contacts_to_file(contacts, filename)
     # TODO: Implement this function
     # Steps:
     # 1. Load existing contacts
     # 2. Add new contact to list
     # 3. Save updated list back to file
-    pass
+    
 
 
 def backup_file(source_filename, backup_filename):
@@ -126,9 +146,13 @@ def backup_file(source_filename, backup_filename):
     Returns:
         bool: True if successful
     """
+    data = load_from_json(source_filename)
+    if data is None:
+        return False
+    return save_to_json(data, backup_filename)
     # TODO: Implement this function
     # Load data from source_filename and save to backup_filename
-    pass
+    
 
 
 def get_file_stats(filename):
@@ -149,16 +173,48 @@ def get_file_stats(filename):
         >>> get_file_stats('contacts.json')
         {'exists': True, 'type': 'list', 'count': 5, 'size_bytes': 1234}
     """
+    stats = {
+        'exists': False,
+        'type': None,
+        'count': 0,
+        'size_bytes': 0
+    }
+
+    if not os.path.exists(filename):
+        return stats
+
+    stats['exists'] = True
+    stats['size_bytes'] = os.path.getsize(filename)
+
+    data = load_from_json(filename)
+
+    if data is None:
+        # File vuoto o errore di parsing
+        stats['type'] = 'other'
+        stats['count'] = 0
+        return stats
+
+    if isinstance(data, list):
+        stats['type'] = 'list'
+        stats['count'] = len(data)
+    elif isinstance(data, dict):
+        stats['type'] = 'dict'
+        stats['count'] = len(data)
+    else:
+        stats['type'] = 'other'
+        stats['count'] = 0
+
+    return stats
+
     # TODO: Implement this function
     # Use os.path.exists() and os.path.getsize() (need to import os)
     # Load the JSON data and determine its type
-    import os
 
     # Check if file exists
     # Get file size
     # Load data and check type
     # Return statistics dictionary
-    pass
+    
 
 
 def merge_json_files(file1, file2, output_file):
@@ -177,13 +233,19 @@ def merge_json_files(file1, file2, output_file):
         If file1.json has [1, 2, 3] and file2.json has [4, 5],
         output_file.json will have [1, 2, 3, 4, 5]
     """
+    list1 = load_from_json(file1)
+    list2 = load_from_json(file2)
+    if not isinstance(list1, list) or not isinstance(list2, list):
+        return False
+    merged = list1 + list2
+    return save_to_json(merged, output_file)
     # TODO: Implement this function
     # Steps:
     # 1. Load data from both files
     # 2. If both are lists, combine them
     # 3. Save combined list to output_file
     # 4. Handle cases where files might not exist
-    pass
+    
 
 
 def search_json_file(filename, key, value):
@@ -203,9 +265,17 @@ def search_json_file(filename, key, value):
         search_json_file('data.json', 'name', 'Alice')
         returns [{'name': 'Alice', 'age': 25}]
     """
+    data = load_from_json(filename)
+    if not isinstance(data, list):
+        return []
+    results = []
+    for item in data:
+        if isinstance(item, dict) and item.get(key) == value:
+            results.append(item)
+    return results
     # TODO: Implement this function
     # Load data and filter items where item[key] == value
-    pass
+    
 
 
 # Test cases
